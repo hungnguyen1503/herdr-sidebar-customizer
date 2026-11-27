@@ -38,6 +38,17 @@ def upstream_differs(path):
     return result.returncode == 0 and result.stdout.strip() == '1'
 
 
+def normalized(path):
+    """Compare Herdr paths on Windows too: `\\?\\C:\\...` and `C:/...` are the same checkout."""
+    text = str(path)
+    if text.startswith('\\\\?\\'):
+        text = text[4:]
+    try:
+        return Path(text).resolve()
+    except OSError:
+        return Path(text)
+
+
 def git_details(endpoint, workspace, workspaces, settings):
     if not (settings['show_branch'] or settings['show_git']):
         return 'Git details hidden', None
@@ -58,7 +69,7 @@ def git_details(endpoint, workspace, workspaces, settings):
     entry = next((item for item in entries if item.get('open_workspace_id') == workspace['workspace_id']), None)
     if entry is None:
         path = membership.get('checkout_path') or result['source']['source_checkout_path']
-        entry = next((item for item in entries if Path(item['path']).resolve() == Path(path).resolve()), None)
+        entry = next((item for item in entries if normalized(item['path']) == normalized(path)), None)
     if entry is None:
         raise RuntimeError('Workspace checkout was not returned by Herdr')
     branch = entry.get('branch') if settings['show_branch'] else None
