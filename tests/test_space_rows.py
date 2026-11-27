@@ -131,6 +131,30 @@ class SpaceRowTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError): worker.sync(prefs.DEFAULTS)
             self.assertEqual(writes[-1][1]['tokens'], {rows.TOKEN: None, rows.ICON_TOKEN: None, rows.BRANCH_TOKEN: None})
 
+    def test_unechoed_padding_is_not_reported_again(self):
+        # Herdr drops a padding token made only of zero-width markers, so the echoed
+        # tokens never match what was sent and a cyclic re-report would spin the server.
+        spaces = [self.workspace]
+        writes = []
+        def rpc(endpoint, method, params=None):
+            if method == 'workspace.list': return {'workspaces': spaces}
+            if method == 'worktree.list': raise RpcError('not_git_worktree')
+            writes.append((method, params))
+            self.workspace['tokens'] = {}
+            return {}
+        worker = rows.SpaceRows('socket')
+        with patch.object(rows, 'rpc', side_effect=rpc):
+            worker.sync(prefs.DEFAULTS)
+            worker.sync(prefs.DEFAULTS)
+            worker.sync(prefs.DEFAULTS)
+            self.assertEqual(len(writes), 1)
+            spaces.append({'workspace_id': 'w2'})
+            worker.sync(prefs.DEFAULTS)
+            self.assertEqual([p['workspace_id'] for _, p in writes], ['w1', 'w2'])
+            spaces.pop()
+            worker.sync(prefs.DEFAULTS)
+            self.assertEqual(set(worker.published), {'w1'})
+
     def test_restore_clears_placeholder(self):
         writes = []
         def rpc(endpoint, method, params=None):

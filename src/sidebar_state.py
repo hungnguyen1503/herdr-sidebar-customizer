@@ -14,7 +14,14 @@ SOURCE = PLUGIN + ".animation"
 # Herdr colors the whole icon/name token, and an invisible marker after the
 # glyph selects the shade, so the name stays steady while the glyph animates.
 SHADE_MARKERS = {'dark': '', 'medium': '\u2063', 'light': '\u2063\u2063'}
-RENEW_SECONDS = 5
+# Published tokens persist in Herdr, so an unchanged row needs no refresh at
+# all: it is re-sent only as a safety net against a dropped token, and every
+# re-send makes the server re-render the sidebar.
+RENEW_SECONDS = 60
+HEALTH_SECONDS = 12
+# Idle panes cannot change a glyph, so polling them once a second only made
+# Herdr re-render the whole sidebar (changes_ui) every tick.
+IDLE_SECONDS = 5
 
 
 def shade_marker(shade):
@@ -111,7 +118,7 @@ def run(endpoint, directory, stop):
         try:
             state = animator.tick(now)
             from sidebar_settings import frame_interval
-            delay = max(.02, min(1, frame_interval(animator.settings.value))) if state["working"] else 1
+            delay = max(.02, min(1, frame_interval(animator.settings.value))) if state["working"] else IDLE_SECONDS
         except RECOVERABLE as error:
             state = {"error": type(error).__name__}
             delay = 1
@@ -121,5 +128,5 @@ def run(endpoint, directory, stop):
                             {"checked_at": int(time.time()), **state})
             except OSError:
                 pass  # A failed health write must not kill the animation worker.
-            next_health = now + RENEW_SECONDS
+            next_health = now + HEALTH_SECONDS
         stop.wait(delay)

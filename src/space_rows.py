@@ -104,13 +104,27 @@ def row_tokens(reason, settings, branch=None):
 
 
 class SpaceRows:
+    """Publishes the Git row, reporting a workspace only when its row changes.
+
+    Herdr need not echo a token back: it drops values it cannot render, such as a
+    padding token made only of zero-width markers. Comparing against the echoed
+    tokens therefore never converged and re-reported every workspace on every
+    collector tick, so the server re-rendered the sidebar forever. The published
+    values are remembered here instead, so an echo cannot restart the loop while
+    a settings change still republishes.
+    """
+
     def __init__(self, endpoint):
         self.endpoint = endpoint
+        self.published = {}
 
     def sync(self, settings):
         workspaces = rpc(self.endpoint, 'workspace.list')['workspaces']
         failed = False
+        live = set()
         for workspace in workspaces:
+            workspace_id = workspace['workspace_id']
+            live.add(workspace_id)
             try:
                 if settings['empty_git_row']=='hide' and not settings['show_git_icon']:
                     values = dict(EMPTY)
@@ -122,9 +136,13 @@ class SpaceRows:
                 # Git details. Other workspaces can still be refreshed.
                 values = dict(EMPTY)
                 failed = True
-            if any(workspace.get('tokens', {}).get(key) != value for key,value in values.items()):
+            if self.published.get(workspace_id) != values:
                 rpc(self.endpoint, 'workspace.report_metadata', {
-                    'workspace_id': workspace['workspace_id'], 'source': SOURCE,
+                    'workspace_id': workspace_id, 'source': SOURCE,
                     'tokens': values})
+                self.published[workspace_id] = values
+        # Herdr discards metadata of closed workspaces, so forget them as well.
+        for workspace_id in set(self.published) - live:
+            del self.published[workspace_id]
         if failed:
             raise RuntimeError('Could not check one or more Git rows')

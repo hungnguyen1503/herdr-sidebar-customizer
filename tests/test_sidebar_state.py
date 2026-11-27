@@ -83,10 +83,10 @@ class SidebarStateTests(unittest.TestCase):
             pane=next(p for _,p in writes if p.get('pane_id')=='p1')
             self.assertIsNone(pane['tokens']['space_red'])
             self.assertEqual(pane['tokens']['space_blue'],'●'+state.shade_marker('dark')+' Two')
-            writes.clear();animator.tick(7)
+            writes.clear();animator.tick(1+state.RENEW_SECONDS)
             self.assertEqual(len(writes),4)
             self.assertTrue(all('agent_status' not in p and 'ttl_ms' not in p for _,p in writes))
-            agents.pop();animator.tick(8)
+            agents.pop();animator.tick(2+state.RENEW_SECONDS)
             self.assertNotIn(('pane','p2'),animator.previous)
 
     def test_palette_changes_are_reloaded(self):

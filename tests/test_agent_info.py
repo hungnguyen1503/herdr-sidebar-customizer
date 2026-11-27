@@ -366,7 +366,7 @@ class CollectorTests(IsolatedTestCase):
         with patch.object(info.time, "monotonic", clock), \
                 patch.object(info.os, "walk", return_value=[]) as walk:
             collector.discover({SID: "claude"})
-            clock.return_value = 103
+            clock.return_value = 100 + info.POLL_SECONDS
             collector.discover({SID: "claude"})
             self.assertEqual(walk.call_count, 2 * len(collector.transcript_roots))
             clock.return_value = 100 + info.NEW_SESSION_SECONDS + 1

@@ -39,7 +39,7 @@ from runtime import PLUGIN, state_root
 # where they are used to keep `python3 agent_info.py` free of import cycles.
 
 SOURCE = PLUGIN
-POLL_SECONDS = 3
+POLL_SECONDS = 5
 TTL_MS = 15000
 MAX_READ = 32 * 1024 * 1024
 MAX_LINE = 1024 * 1024
