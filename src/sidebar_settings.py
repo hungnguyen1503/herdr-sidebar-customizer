@@ -17,6 +17,7 @@ import unicodedata
 from agent_info import PLUGIN
 from config_edit import assignment, command_chunks, section_span
 from filecache import file_stamp
+import portable
 import runtime
 from runtime import preferences_path
 
@@ -466,7 +467,8 @@ def check_config(text):
         path.write_text(text)
         env = dict(os.environ, HERDR_CONFIG_PATH=str(path))
         result = subprocess.run([runtime.herdr_binary(), 'config', 'check'],
-                                env=env, capture_output=True, text=True, timeout=10)
+                                env=env, capture_output=True, text=True, timeout=10,
+                                **portable.quiet_console())
         if result.returncode:
             raise ValueError((result.stderr or result.stdout).strip()[:400])
 
@@ -474,7 +476,8 @@ def check_config(text):
 @lru_cache(maxsize=1)
 def default_keys():
     """Herdr's default key bindings, read from the commented --default-config output."""
-    output = subprocess.check_output([runtime.herdr_binary(), '--default-config'], text=True, timeout=10)
+    output = subprocess.check_output([runtime.herdr_binary(), '--default-config'], text=True,
+                                     timeout=10, **portable.quiet_console())
     _, found, section = output.partition('[keys]\n')
     if not found:
         raise ValueError('Unexpected herdr --default-config output')

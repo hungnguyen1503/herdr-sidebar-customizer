@@ -81,7 +81,7 @@ def check_prerequisites():
         import curses
     import tomllib
     result = subprocess.run([herdr_binary(), "--version"], capture_output=True,
-                            text=True, timeout=10, check=True)
+                            text=True, timeout=10, check=True, **portable.quiet_console())
     version = result.stdout.strip()
     match = re.search(r"(\d+)\.(\d+)\.(\d+)", version)
     if not match or tuple(map(int, match.groups())) < (0, 9, 1):

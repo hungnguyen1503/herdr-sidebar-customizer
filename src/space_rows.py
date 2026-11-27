@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import subprocess
 
+import portable
 from agent_info import PLUGIN, RpcError, rpc
 from sidebar_settings import DEFAULTS, GIT_ICONS
 
@@ -31,7 +32,8 @@ def upstream_differs(path):
     try:
         result = subprocess.run(
             ['git', '-C', path, 'rev-list', '--count', '--max-count=1', 'HEAD...@{upstream}'],
-            env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=2)
+            env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=2,
+            **portable.quiet_console())
     except subprocess.TimeoutExpired as error:
         raise RuntimeError('Git row check timed out') from error
     # A missing upstream/unborn HEAD has no native ahead/behind indicator.

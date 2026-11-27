@@ -18,6 +18,16 @@ PIPE_RETRY = {2, 231}
 THREAD_TERMINATE = 0x0001
 MAX_RESPONSE = 8 * 1024 * 1024
 
+# The worker is started DETACHED, so it owns no console. Windows then allocates a
+# brand-new one for every console child (git, herdr), and a visible terminal window
+# flashes on screen each time. CREATE_NO_WINDOW suppresses that allocation outright.
+CREATE_NO_WINDOW = 0x08000000 if WINDOWS else 0
+
+
+def quiet_console():
+    """Keyword arguments that stop a console child from flashing a terminal window."""
+    return {'creationflags': CREATE_NO_WINDOW} if WINDOWS else {}
+
 
 def try_lock(handle):
     """Take an exclusive lock without waiting; False when another process holds it."""

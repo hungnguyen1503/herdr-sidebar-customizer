@@ -12,6 +12,7 @@ import re
 import subprocess
 import time
 
+import portable
 from filecache import StampCache
 from runtime import HERDR_TEXT_LIMIT
 from setup_claude import hook_arguments, owned_by
@@ -51,7 +52,7 @@ def integration_status(binary):
     """{agent: installed} for each listed integration; empty when the command fails."""
     try:
         result = subprocess.run([binary, 'integration', 'status'], capture_output=True, text=True,
-                                stdin=subprocess.DEVNULL, timeout=10)
+                                stdin=subprocess.DEVNULL, timeout=10, **portable.quiet_console())
     except (OSError, subprocess.TimeoutExpired):
         return {}
     if result.returncode:
